@@ -41,6 +41,17 @@ return [
     | GA4_CREDENTIALS falls back to the default key path.
     */
 
+    /*
+    | Google reCAPTCHA v3 on the home contact form. Empty keys turn it off. Scores go from 0 (bot) to
+    | 1 (person); messages below the minimum score are rejected.
+    */
+
+    'recaptcha' => [
+        'site_key' => env('RECAPTCHA_SITE_KEY'),
+        'secret_key' => env('RECAPTCHA_SECRET_KEY'),
+        'min_score' => env('RECAPTCHA_MIN_SCORE', 0.5),
+    ],
+
     'google_analytics' => [
         'measurement_id' => env('GA4_MEASUREMENT_ID'),
         'property_id' => env('GA4_PROPERTY_ID'),

@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
 Route::view('mi-historia', 'story')->name('story');
+Route::view('privacidad', 'privacy')->name('privacy');
 Route::get('blog', [BlogController::class, 'index'])->name('blog.index');
 Route::get('blog/{article}', [BlogController::class, 'show'])->name('blog.show');
 Route::get('proyectos', [ProjectController::class, 'index'])->name('projects.index');

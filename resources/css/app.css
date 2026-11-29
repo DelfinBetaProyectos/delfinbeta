@@ -89,3 +89,8 @@ select:focus[data-flux-control] {
 /* \[:where(&)\]:size-4 {
     @apply size-4;
 } */
+
+/* Google allows hiding the reCAPTCHA badge when the form shows its notice instead (home.contact.form.recaptcha_notice). */
+.grecaptcha-badge {
+    visibility: hidden;
+}

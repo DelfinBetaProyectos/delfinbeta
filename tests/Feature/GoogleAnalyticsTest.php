@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Services\CookieConsent;
 use App\Services\GoogleAnalytics;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -39,21 +40,56 @@ it('is not configured without a property or a readable key', function () {
     expect((new GoogleAnalytics)->isConfigured())->toBeFalse();
 });
 
-it('loads Google Analytics on public pages for visitors only, with the site language', function () {
+it('asks for consent before loading Google Analytics', function () {
     config(['services.google_analytics.measurement_id' => 'G-TEST123']);
 
     $this->withSession(['locale' => 'es'])
         ->get('/')
-        ->assertSee('https://www.googletagmanager.com/gtag/js?id=G-TEST123', false)
-        ->assertSee("site_locale: 'es'", false);
-
-    $this->actingAs(User::factory()->create())
-        ->get('/')
-        ->assertDontSee('googletagmanager.com', false);
+        ->assertOk()
+        ->assertSee('data-cookie-consent aria-labelledby="cookie-consent-title"', false)
+        ->assertDontSee('hidden="hidden"', false)
+        ->assertSeeText('Rechazar')
+        ->assertSee('data-cookie-preferences', false)
+        ->assertDontSee('window.loadGoogleAnalytics();', false);
 });
 
-it('does not load Google Analytics without a measurement ID', function () {
+it('loads Google Analytics with the site language once the visitor accepts', function () {
+    config(['services.google_analytics.measurement_id' => 'G-TEST123']);
+
+    $this->withSession(['locale' => 'es'])
+        ->withUnencryptedCookie(CookieConsent::COOKIE, CookieConsent::ACCEPTED)
+        ->get('/')
+        ->assertSee('googletagmanager.com', false)
+        ->assertSee("gtag('config', 'G-TEST123'", false)
+        ->assertSee("site_locale: 'es'", false)
+        ->assertSee('window.loadGoogleAnalytics();', false)
+        ->assertSee('hidden="hidden"', false);
+});
+
+it('keeps Google Analytics off when the visitor rejects', function () {
+    config(['services.google_analytics.measurement_id' => 'G-TEST123']);
+
+    $this->withUnencryptedCookie(CookieConsent::COOKIE, CookieConsent::REJECTED)
+        ->get('/')
+        ->assertDontSee('window.loadGoogleAnalytics();', false)
+        ->assertSee('hidden="hidden"', false);
+});
+
+it('leaves Google Analytics and the cookie banner out for the signed-in owner', function () {
+    config(['services.google_analytics.measurement_id' => 'G-TEST123']);
+
+    $this->actingAs(User::factory()->create())
+        ->withUnencryptedCookie(CookieConsent::COOKIE, CookieConsent::ACCEPTED)
+        ->get('/')
+        ->assertDontSee('googletagmanager.com', false)
+        ->assertDontSee('data-cookie-consent', false);
+});
+
+it('does not load Google Analytics nor ask for consent without a measurement ID', function () {
     config(['services.google_analytics.measurement_id' => null]);
 
-    $this->get('/')->assertDontSee('googletagmanager.com', false);
+    $this->get('/')
+        ->assertDontSee('googletagmanager.com', false)
+        ->assertDontSee('data-cookie-consent', false)
+        ->assertDontSee('data-cookie-preferences', false);
 });

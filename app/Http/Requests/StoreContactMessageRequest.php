@@ -3,9 +3,12 @@
 namespace App\Http\Requests;
 
 use App\Enums\ContactTopic;
+use App\Services\Recaptcha;
+use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class StoreContactMessageRequest extends FormRequest
 {
@@ -13,6 +16,11 @@ class StoreContactMessageRequest extends FormRequest
      * Name of the hidden field that only bots fill in.
      */
     public const HONEYPOT_FIELD = 'website';
+
+    /**
+     * Name of the hidden field that carries the reCAPTCHA token.
+     */
+    public const RECAPTCHA_FIELD = 'recaptcha_token';
 
     /**
      * Shortest phone accepted, country code included.
@@ -56,6 +64,22 @@ class StoreContactMessageRequest extends FormRequest
             'phone' => ['nullable', 'digits_between:'.self::PHONE_MIN_DIGITS.','.self::PHONE_MAX_DIGITS],
             'topic' => ['required', Rule::enum(ContactTopic::class)],
             'message' => ['required', 'string', 'min:10', 'max:5000'],
+        ];
+    }
+
+    /**
+     * Reject the message when reCAPTCHA scores it as a bot, showing the error under the message field.
+     *
+     * @return array<int, Closure(Validator): void>
+     */
+    public function after(Recaptcha $recaptcha): array
+    {
+        return [
+            function (Validator $validator) use ($recaptcha): void {
+                if (! $recaptcha->passes($this->string(self::RECAPTCHA_FIELD)->toString(), $this->ip())) {
+                    $validator->errors()->add('message', __('home.contact.form.recaptcha_failed'));
+                }
+            },
         ];
     }
 
