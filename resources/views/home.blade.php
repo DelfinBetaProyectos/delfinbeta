@@ -7,6 +7,7 @@
             ->mapWithKeys(fn (string $section, int $index): array => [
                 $section => sprintf('%02d · %s', $index + 1, __("home.{$section}.eyebrow")),
             ]);
+        $recaptchaSiteKey = app(App\Services\Recaptcha::class)->isEnabled() ? config('services.recaptcha.site_key') : null;
     @endphp
 
     {{-- Hero --}}
@@ -200,7 +201,7 @@
                 </div>
             </div>
 
-            <form method="POST" action="{{ route('contact.store') }}" class="flex min-w-0 flex-[1_1_27.5rem] flex-col gap-[18px] rounded-card border border-line-dark bg-deep p-8">
+            <form method="POST" action="{{ route('contact.store') }}" @if ($recaptchaSiteKey) data-recaptcha-site-key="{{ $recaptchaSiteKey }}" @endif class="flex min-w-0 flex-[1_1_27.5rem] flex-col gap-[18px] rounded-card border border-line-dark bg-deep p-8">
                 @csrf
 
                 @if (session('contact_sent'))
@@ -222,7 +223,15 @@
                     <input type="text" name="{{ App\Http\Requests\StoreContactMessageRequest::HONEYPOT_FIELD }}" id="{{ App\Http\Requests\StoreContactMessageRequest::HONEYPOT_FIELD }}" value="" tabindex="-1" autocomplete="off">
                 </div>
 
+                @if ($recaptchaSiteKey)
+                    <input type="hidden" name="{{ App\Http\Requests\StoreContactMessageRequest::RECAPTCHA_FIELD }}" value="">
+                @endif
+
                 <x-button type="submit" class="w-full focus-visible:ring-offset-deep">{{ __('home.contact.form.submit') }}</x-button>
+
+                @if ($recaptchaSiteKey)
+                    <p class="text-xs text-muted [&_a]:underline [&_a:hover]:text-ice">{!! __('home.contact.form.recaptcha_notice') !!}</p>
+                @endif
             </form>
         </div>
     </section>

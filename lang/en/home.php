@@ -102,6 +102,8 @@ return [
             'sent_body' => 'I got your message and will reply personally within :hours hours. A copy is on its way to your inbox.',
             'throttled' => 'You sent several messages in a row. Please wait a moment before trying again.',
             'honeypot' => 'Leave this field empty',
+            'recaptcha_failed' => "Couldn't confirm you're a person. Please try again or message me on WhatsApp.",
+            'recaptcha_notice' => 'This site is protected by reCAPTCHA and the Google <a href="https://policies.google.com/privacy">Privacy Policy</a> and <a href="https://policies.google.com/terms">Terms of Service</a> apply.',
         ],
     ],
 ];

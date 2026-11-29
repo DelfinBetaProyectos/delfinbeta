@@ -38,5 +38,7 @@
         </main>
 
         <x-footer />
+
+        <x-cookie-consent />
     </body>
 </html>
