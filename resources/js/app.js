@@ -127,3 +127,99 @@ document.addEventListener('input', (event) => {
     }
     input.setSelectionRange(caret, caret);
 });
+
+/**
+ * reCAPTCHA v3 on the contact form ([data-recaptcha-site-key]). Google's script only loads once the visitor
+ * starts filling in the form, so the rest of the page doesn't pay for it. On submit, the form waits for a fresh
+ * token (they expire after two minutes) and sends it in the hidden recaptcha_token field; form.submit() skips
+ * this listener, so it doesn't loop. If the script can't
+ * load, the form is sent anyway and the server answers with an error.
+ */
+const loadRecaptcha = (siteKey) => {
+    window.recaptchaLoading ??= new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = `https://www.google.com/recaptcha/api.js?render=${encodeURIComponent(siteKey)}`;
+        script.async = true;
+        script.onload = () => window.grecaptcha.ready(resolve);
+        script.onerror = reject;
+        document.head.append(script);
+    });
+
+    return window.recaptchaLoading;
+};
+
+document.addEventListener('focusin', (event) => {
+    const form = event.target.closest?.('form[data-recaptcha-site-key]');
+
+    if (form) {
+        loadRecaptcha(form.dataset.recaptchaSiteKey).catch(() => {});
+    }
+});
+
+document.addEventListener('submit', async (event) => {
+    const form = event.target.closest?.('form[data-recaptcha-site-key]');
+
+    if (!form) {
+        return;
+    }
+
+    event.preventDefault();
+    form.querySelector('[type="submit"]')?.setAttribute('disabled', '');
+
+    try {
+        await loadRecaptcha(form.dataset.recaptchaSiteKey);
+        form.elements.recaptcha_token.value = await window.grecaptcha.execute(form.dataset.recaptchaSiteKey, { action: 'contact' });
+    } catch {
+        // Sent without a token: the server shows the error under the message.
+    }
+
+    form.submit();
+});
+
+/**
+ * Cookie banner (<x-cookie-consent />): saves the visitor's choice for 180 days (App\Services\CookieConsent).
+ * Accepting loads Google Analytics right away; rejecting stops it and deletes its cookies (_ga, _ga_*).
+ * The footer button [data-cookie-preferences] opens the banner again to change the choice.
+ */
+const CONSENT_COOKIE = 'cookie_consent';
+const CONSENT_LIFETIME_SECONDS = 180 * 24 * 60 * 60;
+
+const deleteAnalyticsCookies = () => {
+    const rootDomain = window.location.hostname.replace(/^www\./, '');
+
+    document.cookie
+        .split('; ')
+        .map((cookie) => cookie.split('=')[0])
+        .filter((name) => name === '_ga' || name.startsWith('_ga_'))
+        .forEach((name) => {
+            ['', `; domain=${rootDomain}`, `; domain=.${rootDomain}`].forEach((domain) => {
+                document.cookie = `${name}=; max-age=0; path=/${domain}`;
+            });
+        });
+};
+
+document.addEventListener('click', (event) => {
+    const banner = document.querySelector('[data-cookie-consent]');
+    const choiceButton = event.target.closest?.('[data-cookie-consent-choice]');
+
+    if (banner && choiceButton) {
+        const choice = choiceButton.dataset.cookieConsentChoice;
+        const secure = window.location.protocol === 'https:' ? '; secure' : '';
+        document.cookie = `${CONSENT_COOKIE}=${choice}; max-age=${CONSENT_LIFETIME_SECONDS}; path=/; samesite=lax${secure}`;
+        banner.hidden = true;
+
+        if (choice === 'accepted') {
+            window.loadGoogleAnalytics?.();
+        } else {
+            window.disableGoogleAnalytics?.();
+            deleteAnalyticsCookies();
+        }
+
+        return;
+    }
+
+    if (banner && event.target.closest?.('[data-cookie-preferences]')) {
+        banner.hidden = false;
+        banner.querySelector('[data-cookie-consent-choice]')?.focus();
+    }
+});

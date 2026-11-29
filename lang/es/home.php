@@ -102,6 +102,8 @@ return [
             'sent_body' => 'Recibí tu mensaje y te respondo personalmente en menos de :hours horas. Te envié una copia a tu correo.',
             'throttled' => 'Enviaste varios mensajes seguidos. Espera un momento antes de volver a intentarlo.',
             'honeypot' => 'Deja este campo vacío',
+            'recaptcha_failed' => 'No se pudo confirmar que eres una persona. Vuelve a intentarlo o escríbeme por WhatsApp.',
+            'recaptcha_notice' => 'Este sitio está protegido por reCAPTCHA y aplican la <a href="https://policies.google.com/privacy">Política de privacidad</a> y los <a href="https://policies.google.com/terms">Términos del servicio</a> de Google.',
         ],
     ],
 ];

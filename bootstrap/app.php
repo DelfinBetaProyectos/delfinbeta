@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\SetLocale;
+use App\Services\CookieConsent;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -14,6 +15,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // The cookie banner's choice is written by the browser, so Laravel can't encrypt it.
+        $middleware->encryptCookies(except: [CookieConsent::COOKIE]);
+
         $middleware->web(append: [
             SetLocale::class,
         ]);
